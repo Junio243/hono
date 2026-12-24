@@ -33,7 +33,23 @@ export class LinearRouter<T> implements Router<T> {
       if (p.includes(':')) {
         // Text that belongs to no part, such as `.json` in `/:id{[0-9]+}.json`, would be ignored in match().
         const target = p.endsWith('/*') ? p.slice(0, -2) : p
-        if ((target.match(splitPathRe) || []).join('') !== target) {
+        const tokens = target.match(splitPathRe) || []
+        if (tokens.join('') !== target) {
+          throw new UnsupportedPathError(path)
+        }
+        // A `?` immediately after a plain parameter token — `/:id?/x`, `/admin/:id?/*` —
+        // is an optional parameter outside the last segment, which is only supported
+        // in the last segment. Such a route would be registered verbatim and never
+        // match, silently skipping any middleware on it, so reject it here.
+        // SmartRouter then falls back to a router that supports the pattern,
+        // e.g. TrieRouter. A `?` after a regex parameter, as in `/:id{[0-9]+}?/x`,
+        // keeps its existing behavior.
+        if (
+          tokens.some(
+            (t, k) =>
+              t === '?' && k > 0 && tokens[k - 1].startsWith('/:') && !tokens[k - 1].endsWith('}')
+          )
+        ) {
           throw new UnsupportedPathError(path)
         }
       }

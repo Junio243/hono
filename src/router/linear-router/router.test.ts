@@ -189,3 +189,23 @@ describe('UnsupportedPathError message', () => {
     expect(() => router.add('GET', route, 'handler')).toThrowError(new UnsupportedPathError(route))
   })
 })
+
+describe('Optional parameter outside the last segment', () => {
+  it.each(['/admin/:id?/*', '/api/:animals?/type', '/:id?/x'])(
+    'Should reject %s with UnsupportedPathError',
+    (route) => {
+      const router = new LinearRouter<string>()
+      expect(() => router.add('GET', route, 'handler')).toThrowError(
+        new UnsupportedPathError(route)
+      )
+    }
+  )
+
+  it.each(['/admin/:id?', '/v1/:version?/:platform?', '/:tenant{[a-z]+?}/*', '/:x{a?}'])(
+    'Should still accept %s',
+    (route) => {
+      const router = new LinearRouter<string>()
+      expect(() => router.add('GET', route, 'handler')).not.toThrow()
+    }
+  )
+})

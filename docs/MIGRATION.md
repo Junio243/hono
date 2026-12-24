@@ -93,6 +93,8 @@ TrieRouter and PatternRouter did not match `/x*/y` to `/xz/y` before. In RegExpR
 
 An optional parameter right after a wildcard, such as `/files/*/:name?`, is no longer supported. It used to be registered as `/files/*` and `/files/*/:name`, and the first route matched any depth.
 
+LinearRouter now rejects an optional parameter outside the last segment, such as `/admin/:id?/*`, with `UnsupportedPathError`. It used to register the route verbatim, where it could never match, so middleware registered on such a path was silently skipped. SmartRouter, e.g. `hono/quick`, falls back to TrieRouter, which supports the pattern.
+
 ### Signed cookies include the cookie name in the signature
 
 `setSignedCookie()`, `getSignedCookie()`, `serializeSigned()` and `parseSigned()` now sign the cookie name together with the value. A value signed for one cookie name no longer verifies under another name. Signed cookies issued by v4 fail verification in v5, so users are treated as if the cookie were missing and the application should set it again. You can keep using the same secret.
